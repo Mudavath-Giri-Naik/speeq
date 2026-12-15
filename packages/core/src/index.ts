@@ -12,6 +12,7 @@ export {
   TELEMETRY_SCHEMA_VERSION,
 } from "./constants.js";
 export * from "./errors.js";
+export * from "./interfaces/agent-adapter.js";
 export type { AgentContext, AgentUser, AgentUserProfile } from "./interfaces/context.js";
 export type { KnowledgeResult, KnowledgeSource } from "./interfaces/knowledge.js";
 export type {
@@ -24,6 +25,7 @@ export type {
   LLMToolCall,
   LLMToolDefinition,
 } from "./interfaces/llm.js";
+export * from "./interfaces/provider-capabilities.js";
 export type {
   SpeakOptions,
   SpeechInput,
@@ -47,6 +49,7 @@ export type { TelemetryTransport } from "./interfaces/telemetry.js";
 export * from "./language.js";
 export * from "./schemas/audit.js";
 export * from "./schemas/common.js";
+export * from "./schemas/events.js";
 export * from "./schemas/http.js";
 export * from "./schemas/protocol.js";
 export * from "./schemas/speech.js";

@@ -1,15 +1,52 @@
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { checkPackage, checkRepo, packageNameOf } from "./check-deps-direction.js";
+import {
+  checkPackage,
+  checkRepo,
+  loadRepoPackages,
+  packageNameOf,
+} from "./check-deps-direction.js";
 
-import { RULES } from "./deps-rules.js";
+import { checkClientAnalyticsImports, RULES } from "./deps-rules.js";
 
 const root = join(fileURLToPath(import.meta.url), "..", "..");
 
-const DEV_ONLY = ["@speeq/compiler", "@speeq/integrate", "@speeq/cli"];
+const DEV_ONLY = [
+  "@speeq/compiler",
+  "@speeq/integrate",
+  "@speeq/cli",
+  "@speeq/devagent",
+  "@speeq/mcp",
+];
 
 describe("dependency direction", () => {
+  it("only imports analytics types in client source", () => {
+    const client = loadRepoPackages(root).find((pkg) => pkg.manifest.name === "@speeq/client");
+    expect(
+      client?.sources.flatMap(({ file, code }) => checkClientAnalyticsImports(file, code)),
+    ).toEqual([]);
+  });
+  it("accepts import type without a runtime dependency", () => {
+    const code = 'import type { Event } from "@speeq/analytics";';
+    expect(
+      checkPackage({
+        dir: "x",
+        manifest: { name: "@speeq/client" },
+        sources: [{ file: "x.ts", code }],
+      }),
+    ).toEqual([]);
+    expect(checkClientAnalyticsImports("x.ts", code)).toEqual([]);
+  });
+  it.each([
+    'import {x} from "@speeq/analytics";',
+    'import "@speeq/analytics";',
+    'export * from "@speeq/analytics";',
+    'require("@speeq/analytics");',
+    'import("@speeq/analytics/sub");',
+  ])("rejects runtime analytics access %s", (code) => {
+    expect(checkClientAnalyticsImports("x.ts", code)).toHaveLength(1);
+  });
   it("the repository follows the rules", () => {
     expect(checkRepo(root)).toEqual([]);
   });
@@ -51,7 +88,7 @@ describe("dependency direction", () => {
       "@speeq/speech",
       "speeq",
     ]) {
-      for (const tool of ["@speeq/compiler", "@speeq/integrate", "@speeq/cli"]) {
+      for (const tool of DEV_ONLY) {
         // The umbrella ships the `speeq` executable, a shim over the CLI (ADR-0014).
         if (name === "speeq" && tool === "@speeq/cli") continue;
         expect(
@@ -63,6 +100,30 @@ describe("dependency direction", () => {
         ).toHaveLength(2);
       }
     }
+  });
+
+  it("allows development tooling to reuse core, compiler and integrate", () => {
+    for (const name of ["@speeq/devagent", "@speeq/mcp"]) {
+      const names = ["@speeq/core", "@speeq/compiler", "@speeq/integrate"];
+      if (name === "@speeq/mcp") names.push("@speeq/devagent");
+      expect(
+        checkPackage({
+          dir: "x",
+          manifest: { name, dependencies: Object.fromEntries(names.map((n) => [n, "*"])) },
+          sources: names.map((n) => ({ file: "x.ts", code: `import "${n}";` })),
+        }),
+      ).toEqual([]);
+    }
+  });
+
+  it("limits analytics to core", () => {
+    expect(
+      checkPackage({
+        dir: "x",
+        manifest: { name: "@speeq/analytics", dependencies: { "@speeq/core": "*" } },
+        sources: [{ file: "x.ts", code: 'import "@speeq/core"; import "@speeq/server";' }],
+      }),
+    ).toEqual(['@speeq/analytics: x.ts imports "@speeq/server" (not allowed)']);
   });
 
   it("checks optional runtime dependencies and CommonJS imports", () => {
