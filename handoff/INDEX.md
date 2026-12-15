@@ -32,5 +32,6 @@ Status: `briefed | in-progress | reviewed-accepted | redo`
 | 026 | Discovery: auth bindings, customer data sources, business facts                              | reviewed-accepted | task/026-discovery            |
 | 027 | Terminal control center                                                                      | reviewed-accepted | task/027-control-center       |
 | 028 | Verification, doctor, scenarios A to D, benchmarks, docs, release prep                       | reviewed-accepted | task/028-verification-release |
+| 029 | Baseline and shared contracts: provider capabilities, agent adapter, event envelope stub, deps rules | reviewed-accepted | task/029-baseline-contracts |
 
 Release 0.12 (tasks 022 to 028) is complete: plan `docs/maintainers/release-0.12-plan.md`, report `docs/maintainers/release-0.12-report.md`. Publishing to `next` happens through the Version Packages PR; `latest` only on the owner's word.
